@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-pdf:
@@ -17,6 +17,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -41,6 +43,18 @@ jobs:
           assert len(reader.pages) == 4, f'Expected 4 pages, got {len(reader.pages)}'
           print(f'Validated {p}: {p.stat().st_size} bytes, {len(reader.pages)} pages')
           PY
+
+      - name: Publish PDF on branch
+        run: |
+          mkdir -p public
+          cp dist/Hubia_Diagnostico_Transformacao_Operacional.pdf public/Hubia_Diagnostico_Transformacao_Operacional.pdf
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/Hubia_Diagnostico_Transformacao_Operacional.pdf
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish validated Hubia diagnosis PDF"
+            git push origin HEAD:${{ github.head_ref || github.ref_name }}
+          fi
 
       - name: Upload PDF artifact
         uses: actions/upload-artifact@v4
